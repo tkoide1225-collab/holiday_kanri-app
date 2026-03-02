@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>休日出勤管理</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="振休管理">
+<meta name="theme-color" content="#3b6fd4">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+  :root {
+    --bg: #f4f4f6;
+    --surface: #ffffff;
+    --border: #e8e8ec;
+    --text: #1a1a1e;
+    --text2: #666672;
+    --text3: #aaaab4;
+    --accent: #3b6fd4;
+    --accent-bg: #eef3fc;
+    --green: #27a96c;
+    --green-bg: #eaf7f2;
+    --red: #e0404a;
+    --red-bg: #fdeef0;
+    --gold: #d4882a;
+    --gold-bg: #fdf4e7;
+    --purple: #7c5cbf;
+    --purple-bg: #f2eef9;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "游ゴシック体", "Yu Gothic", YuGothic, "ヒラギノ角ゴ Pro", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* APP SHELL */
+  #app { display: flex; flex-direction: column; height: 100vh; max-width: 430px; margin: 0 auto; position: relative; background: var(--bg); }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    padding: 52px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .header-title { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-sub { font-size: 13px; color: var(--text3); margin-top: 2px; }
+  .header-action {
+    width: 40px; height: 40px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font-size: 22px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(59,111,212,0.35);
+    flex-shrink: 0;
+  }
+
+  /* TAB BAR (bottom) */
+  .tabbar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 10px 6px 6px; cursor: pointer; border: none; background: none;
+    color: var(--text3); font-family: inherit; transition: color 0.15s;
+    position: relative;
+  }
+  .tabbar-item.active { color: var(--accent); }
+  .tabbar-item svg { width: 24px; height: 24px; stroke-width: 1.8; }
+  .tabbar-label { font-size: 10px; margin-top: 3px; font-weight: 500; }
+  .tab-badge {
+    position: absolute; top: 6px; right: calc(50% - 18px);
+    background: var(--red); color: #fff; border-radius: 10px;
+    font-size: 9px; font-weight: 700; padding: 1px 5px;
+    min-width: 16px; text-align: center;
+  }
+
+  /* SCROLL AREA */
+  .scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .page { padding: 16px; display: none; }
+  .page.active { display: block; }
+
+  /* STAT STRIP */
+  .stat-strip { display: flex; gap: 10px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .stat-strip::-webkit-scrollbar { display: none; }
+  .stat-box {
+    background: var(--surface); border-radius: var(--radius-sm);
+    padding: 14px 16px; min-width: 110px; flex-shrink: 0;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 11px; color: var(--text3); font-weight: 500; letter-spacing: 0.2px; }
+  .stat-val { font-size: 26px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
+  .stat-unit { font-size: 12px; font-weight: 400; margin-left: 2px; }
+
+  /* SECTION */
+  .section { margin-bottom: 20px; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; padding: 0 2px;
+  }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; }
+  .section-link { font-size: 13px; color: var(--accent); font-weight: 600; cursor: pointer; border: none; background: none; font-family: inherit; }
+
+  /* CARD */
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+
+  /* LIST ITEM */
+  .list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.1s; position: relative;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .list-item:active { background: var(--bg); }
+  .item-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .item-body { flex: 1; min-width: 0; }
+  .item-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-sub { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .item-right { text-align: right; flex-shrink: 0; }
+  .item-val { font-size: 18px; font-weight: 700; }
+  .item-val-unit { font-size: 11px; font-weight: 400; }
+  .item-chip {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+
+  /* BALANCE PILL */
+  .balance-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border-radius: 8px; padding: 6px 10px;
+    margin-top: 8px; font-size: 12px;
+  }
+  .balance-bar { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .balance-fill { height: 100%; border-radius: 3px; background: var(--green); transition: width 0.4s; }
+
+  /* PERSON PAGE HEADER */
+  .person-header {
+    background: var(--surface); border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .person-avatar {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: var(--accent-bg); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; flex-shrink: 0;
+  }
+  .person-name-big { font-size: 18px; font-weight: 700; }
+  .person-dept { font-size: 13px; color: var(--text3); margin-top: 2px; }
+  .three-stat { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .three-box { background: var(--surface); border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; box-shadow: var(--shadow); }
+  .three-box-label { font-size: 11px; color: var(--text3); font-weight: 500; }
+  .three-box-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .three-unit { font-size: 11px; font-weight: 400; }
+
+  /* FILTER CHIPS */
+  .chip-row { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-btn {
+    padding: 7px 14px; border: 1.5px solid var(--border); border-radius: 20px;
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: var(--surface); color: var(--text2); white-space: nowrap;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .chip-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text3); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-text { font-size: 15px; font-weight: 500; }
+  .empty-sub { font-size: 13px; margin-top: 4px; }
+
+  /* BOTTOM SHEET */
+  .sheet-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 500; display: none; align-items: flex-end;
+  }
+  .sheet-overlay.open { display: flex; animation: fadeIn 0.2s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    width: 100%; max-height: 93vh; background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    animation: slideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    overflow: hidden; display: flex; flex-direction: column;
+    max-width: 430px; margin: 0 auto;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; flex-shrink: 0; }
+  .sheet-header {
+    padding: 16px 20px 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .sheet-title { font-size: 17px; font-weight: 700; }
+  .sheet-close { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--bg); color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .sheet-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .sheet-footer { padding: 12px 20px 32px; border-top: 1px solid var(--border); flex-shrink: 0; display: flex; gap: 10px; }
+
+  /* FORM */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 7px; display: block; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 13px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 16px;
+    outline: none; appearance: none; -webkit-appearance: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: none; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 15px 20px; border: none; border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; flex: 1; }
+  .btn-secondary { background: var(--bg); color: var(--text2); flex: 1; border: 1.5px solid var(--border); }
+  .btn-green { background: var(--green); color: #fff; flex: 1; }
+  .btn-red { background: transparent; color: var(--red); border: 1.5px solid var(--red); flex: 1; }
+  .btn-full { width: 100%; }
+  .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 8px; }
+
+  /* DELETE SWIPE BTN */
+  .del-btn {
+    background: var(--red); color: #fff; border: none; font-family: inherit;
+    font-size: 13px; font-weight: 700; padding: 0 18px; cursor: pointer;
+    border-radius: 0 var(--radius) var(--radius) 0; flex-shrink: 0;
+  }
+
+  /* DETAIL ROWS */
+  .detail-row { display: flex; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key { font-size: 14px; color: var(--text3); }
+  .detail-val { font-size: 14px; font-weight: 600; text-align: right; max-width: 60%; }
+
+  /* FAB */
+  .fab {
+    position: fixed; right: calc(50% - 215px + 20px); bottom: calc(70px + env(safe-area-inset-bottom));
+    width: 56px; height: 56px; border-radius: 50%; border: none;
+    background: var(--accent); color: #fff; font-size: 26px;
+    box-shadow: 0 6px 20px rgba(59,111,212,0.4); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+  }
+  .fab:active { transform: scale(0.94); }
+  .fab-green { background: var(--green); box-shadow: 0 6px 20px rgba(39,169,108,0.4); }
+
+  /* ALERT */
+  .alert { border-radius: var(--radius-sm); padding: 13px 14px; font-size: 13px; margin-bottom: 14px; display: flex; gap: 10px; align-items: flex-start; }
+  .alert-info { background: var(--accent-bg); color: var(--accent); }
+  .alert-green { background: var(--green-bg); color: var(--green); }
+
+  /* YEAR NAV */
+  .year-nav { display: flex; align-items: center; gap: 0; background: var(--bg); border-radius: 10px; border: 1.5px solid var(--border); overflow: hidden; }
+  .year-btn { background: none; border: none; padding: 7px 14px; font-size: 16px; cursor: pointer; color: var(--text2); font-family: inherit; }
+  .year-label { font-size: 14px; font-weight: 700; padding: 0 8px; min-width: 64px; text-align: center; }
+
+  /* MONTH BADGE */
+  .date-badge { background: var(--accent); color: #fff; border-radius: 8px; padding: 6px 10px; text-align: center; flex-shrink: 0; min-width: 42px; }
+  .date-badge-m { font-size: 10px; font-weight: 700; opacity: 0.8; }
+  .date-badge-d { font-size: 18px; font-weight: 700; line-height: 1; }
+
+  /* SWIPE DELETE WRAPPER */
+  .swipe-row { display: flex; overflow: hidden; border-bottom: 1px solid var(--border); }
+  .swipe-row:last-child { border-bottom: none; }
+  .swipe-content { flex: 1; min-width: 0; }
+
+  /* No scrollbar on body */
+  .scroll-area::-webkit-scrollbar { display: none; }
+  .scroll-area { scrollbar-width: none; }
+
+  /* INSTALL BANNER */
+  #install-banner {
+    display: none;
+    position: fixed; bottom: calc(70px + env(safe-area-inset-bottom) + 10px);
+    left: 50%; transform: translateX(-50%);
+    background: #1a1a1e; color: #fff;
+    border-radius: 16px; padding: 14px 18px;
+    width: calc(100% - 32px); max-width: 398px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    z-index: 200; align-items: center; gap: 12px;
+    font-family: "游ゴシック体", "Yu Gothic", YuGothic, sans-serif;
+    animation: slideUpBanner 0.4s cubic-bezier(0.32,0.72,0,1);
+  }
+  #install-banner.show { display: flex; }
+  @keyframes slideUpBanner { from { transform: translateX(-50%) translateY(20px); opacity:0; } to { transform: translateX(-50%) translateY(0); opacity:1; } }
+  .install-icon { width: 44px; height: 44px; border-radius: 10px; flex-shrink:0; }
+  .install-text { flex: 1; }
+  .install-text-main { font-size: 14px; font-weight: 700; }
+  .install-text-sub { font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+  .install-btn-yes { background: #3b6fd4; color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .install-btn-no { background: none; border: none; color: rgba(255,255,255,0.45); font-size: 20px; cursor: pointer; padding: 4px; line-height: 1; }
+
+  /* iOS GUIDE */
+  #ios-guide {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 999; align-items: flex-end; justify-content: center;
+    font-family: "游ゴシック体", "Yu Gothic", YuGothic, sans-serif;
+  }
+  #ios-guide.show { display: flex; }
+  .ios-sheet {
+    background: #fff; border-radius: 20px 20px 0 0;
+    padding: 24px 24px 40px; width: 100%; max-width: 430px;
+    animation: slideUp 0.3s cubic-bezier(0.32,0.72,0,1);
+  }
+  .ios-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .ios-sub { font-size: 13px; color: #888; margin-bottom: 20px; }
+  .ios-step { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+  .ios-step-num { width: 30px; height: 30px; border-radius: 50%; background: #3b6fd4; color: #fff; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .ios-step-text { font-size: 15px; line-height: 1.5; }
+  .ios-step-text strong { font-weight: 700; }
+  .ios-close { width: 100%; background: #f4f4f6; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 4px; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HEADER -->
+  <div class="header" id="page-header">
+    <div class="header-top">
+      <div>
+        <div class="header-title" id="header-title">ホーム</div>
+        <div class="header-sub" id="header-sub"></div>
+      </div>
+      <button class="header-action" id="header-btn" onclick="headerAction()" style="display:none">＋</button>
+    </div>
+  </div>
+
+  <!-- SCROLL -->
+  <div class="scroll-area" id="scroll-area">
+    <div class="page active" id="page-home"></div>
+    <div class="page" id="page-work"></div>
+    <div class="page" id="page-furi"></div>
+    <div class="page" id="page-person"></div>
+    <div class="page" id="page-members"></div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <button class="tabbar-item active" id="tab-home" onclick="showTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12L12 3l9 9"/><path d="M9 21V12h6v9"/></svg>
+      <div class="tabbar-label">ホーム</div>
+    </button>
+    <button class="tabbar-item" id="tab-work" onclick="showTab('work')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <div class="tabbar-label">休日出勤</div>
+    </button>
+    <button class="tabbar-item" id="tab-furi" onclick="showTab('furi')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div class="tabbar-label">振替休暇</div>
+    </button>
+    <button class="tabbar-item" id="tab-person" onclick="showTab('person')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <div class="tabbar-label">社員</div>
+    </button>
+  </div>
+</div>
+
+<!-- SHEET: 休日出勤登録 -->
+<div class="sheet-overlay" id="sheet-work">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">休日出勤を登録</div>
+      <button class="sheet-close" onclick="closeSheet('sheet-work')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">社員</label>
+        <select class="form-select" id="w-emp"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">出勤日</label>
+          <input type="date" class="form-input" id="w-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">時間数</label>
+          <input type="number" class="form-input" id="w-hours" min="0.5" max="24" step="0.5" value="8">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">理由</label>
+        <input type="text" class="form-input" id="w-reason" placeholder="例：システムリリース対応">
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ（任意）</label>
+        <textarea class="form-textarea" id="w-note" rows="2" placeholder="任意でメモ..."></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-work')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveWork()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: 振替休暇登録 -->
+<div class="sheet-overlay" id="sheet-furi">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">振替休暇を登録</div>
+      <button class="sheet-close" onclick="closeSheet('sheet-furi')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">社員</label>
+        <select class="form-select" id="f-emp" onchange="updateFuriRef()"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">取得日</label>
+          <input type="date" class="form-input" id="f-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">時間数</label>
+          <input type="number" class="form-input" id="f-hours" min="0.5" max="24" step="0.5" value="8">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">対応する休日出勤（任意）</label>
+        <select class="form-select" id="f-ref"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">メモ（任意）</label>
+        <textarea class="form-textarea" id="f-note" rows="2" placeholder="任意でメモ..."></textarea>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-furi')">キャンセル</button>
+      <button class="btn btn-green" onclick="saveFuri()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: 社員追加 -->
+<div class="sheet-overlay" id="sheet-member">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">社員を追加</div>
+      <button class="sheet-close" onclick="closeSheet('sheet-member')">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">氏名</label>
+        <input type="text" class="form-input" id="m-name" placeholder="例：山田 太郎">
+      </div>
+      <div class="form-group">
+        <label class="form-label">部署</label>
+        <input type="text" class="form-input" id="m-dept" placeholder="例：開発部">
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-secondary" onclick="closeSheet('sheet-member')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveMember()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: 詳細 -->
+<div class="sheet-overlay" id="sheet-detail">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title" id="detail-title">詳細</div>
+      <button class="sheet-close" onclick="closeSheet('sheet-detail')">✕</button>
+    </div>
+    <div class="sheet-body" id="detail-body"></div>
+    <div class="sheet-footer" id="detail-footer"></div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+let D = { members: [], work: [], furi: [] };
+function save() { localStorage.setItem('hwork_v3', JSON.stringify(D)); }
+function load() {
+  const s = localStorage.getItem('hwork_v3');
+  if (s) { try { D = JSON.parse(s); } catch(e) {} return; }
+  D.members = [
+    { id:'m1', name:'田中 一郎', dept:'開発部' },
+    { id:'m2', name:'佐藤 花子', dept:'営業部' },
+    { id:'m3', name:'鈴木 太郎', dept:'総務部' },
+  ];
+  D.work = [
+    { id:'w1', mid:'m1', date:'2026-01-11', hours:8, reason:'リリース対応', note:'' },
+    { id:'w2', mid:'m1', date:'2026-02-08', hours:6, reason:'障害対応', note:'' },
+    { id:'w3', mid:'m2', date:'2026-02-14', hours:4, reason:'顧客対応', note:'' },
+    { id:'w4', mid:'m3', date:'2026-02-21', hours:8, reason:'年度末資料', note:'' },
+  ];
+  D.furi = [
+    { id:'f1', mid:'m1', date:'2026-01-20', hours:8, refId:'w1', note:'' },
+  ];
+  save();
+}
+
+// ===== HELPERS =====
+const uid = () => '_'+Math.random().toString(36).slice(2)+Date.now();
+const gm = id => D.members.find(m=>m.id===id);
+const fmt = d => { if(!d)return'—'; const[y,mo,day]=d.split('-'); return `${y}/${mo}/${day}`; };
+const fmtMD = d => { if(!d)return''; const[,mo,day]=d.split('-'); return {m:mo+'月',d:day+'日'}; };
+
+function stats(mid) {
+  const ws = D.work.filter(w=>w.mid===mid);
+  const fs = D.furi.filter(f=>f.mid===mid);
+  const wh = ws.reduce((s,w)=>s+Number(w.hours),0);
+  const fh = fs.reduce((s,f)=>s+Number(f.hours),0);
+  return { days:ws.length, wh, fdays:fs.length, fh, bal:wh-fh };
+}
+
+let currentTab = 'home';
+let workFilter = 'all';
+let furiMid = '';
+let workYear = new Date().getFullYear();
+let furiYear = new Date().getFullYear();
+let selectedPersonId = null;
+
+// ===== SHEETS =====
+function openSheet(id) { document.getElementById(id).classList.add('open'); }
+function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.sheet-overlay').forEach(el => el.addEventListener('click', e => { if(e.target===el) el.classList.remove('open'); }));
+
+// ===== TAB =====
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.querySelectorAll('.tabbar-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('scroll-area').scrollTop = 0;
+  render(tab);
+}
+
+function headerAction() {
+  if (currentTab==='work') openWorkSheet();
+  else if (currentTab==='furi') openFuriSheet();
+  else if (currentTab==='members') openMemberSheet();
+}
+
+// ===== RENDER DISPATCHER =====
+function render(tab) {
+  const titles = { home:'ホーム', work:'休日出勤', furi:'振替休暇', person:'社員別集計', members:'社員マスタ' };
+  document.getElementById('header-title').textContent = titles[tab]||tab;
+  const showBtn = ['work','furi','members'].includes(tab);
+  const btn = document.getElementById('header-btn');
+  btn.style.display = showBtn ? '' : 'none';
+  if (tab==='work') btn.textContent='＋';
+  if (tab==='furi') btn.textContent='＋';
+  if (tab==='members') btn.textContent='＋';
+
+  const hSub = document.getElementById('header-sub');
+  hSub.textContent = '';
+
+  if (tab==='home') renderHome();
+  else if (tab==='work') renderWork();
+  else if (tab==='furi') renderFuri();
+  else if (tab==='person') renderPerson();
+  else if (tab==='members') renderMembers();
+}
+
+// ===== HOME =====
+function renderHome() {
+  const totalW = D.work.reduce((s,w)=>s+Number(w.hours),0);
+  const totalF = D.furi.reduce((s,f)=>s+Number(f.hours),0);
+  const bal = totalW - totalF;
+  const mStats = D.members.map(m=>({...m,...stats(m.id)})).sort((a,b)=>b.bal-a.bal);
+
+  const recentWork = [...D.work].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+
+  document.getElementById('page-home').innerHTML = `
+    <div style="padding:16px">
+      <div class="stat-strip">
+        <div class="stat-box">
+          <div class="stat-label">休日出勤 合計</div>
+          <div class="stat-val" style="color:var(--gold)">${totalW}<span class="stat-unit">h</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">振休 取得済み</div>
+          <div class="stat-val" style="color:var(--green)">${totalF}<span class="stat-unit">h</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">振休 残高</div>
+          <div class="stat-val" style="color:var(--accent)">${bal}<span class="stat-unit">h</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">社員別 振休残高</div>
+          <button class="section-link" onclick="showTab('person')">全員を見る</button>
+        </div>
+        <div class="card">
+          ${mStats.length===0 ? `<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">社員を登録してください</div></div>` :
+          mStats.map(m => `
+            <div class="list-item" onclick="openPersonDetail('${m.id}')">
+              <div class="item-icon" style="background:var(--accent-bg);color:var(--accent);font-weight:700;font-size:16px">${m.name.charAt(0)}</div>
+              <div class="item-body">
+                <div class="item-name">${m.name}</div>
+                <div class="item-sub">${m.dept} · 出勤 ${m.wh}h</div>
+                <div class="balance-pill">
+                  <div class="balance-bar"><div class="balance-fill" style="width:${m.wh>0?Math.min(100,Math.round(m.fh/m.wh*100)):0}%"></div></div>
+                  <span style="color:var(--text3);white-space:nowrap">振休 ${m.fh}h取得</span>
+                </div>
+              </div>
+              <div class="item-right">
+                <div class="item-val" style="color:${m.bal>0?'var(--accent)':'var(--text3)'}">${m.bal}<span class="item-val-unit">h</span></div>
+                <div style="font-size:11px;color:var(--text3)">残高</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">最近の休日出勤</div>
+          <button class="section-link" onclick="showTab('work')">全て見る</button>
+        </div>
+        <div class="card">
+          ${recentWork.length===0 ? `<div class="empty"><div class="empty-icon">📅</div><div class="empty-text">まだ登録がありません</div></div>` :
+          recentWork.map(w => {
+            const m = gm(w.mid);
+            const md = fmtMD(w.date);
+            return `<div class="list-item" onclick="openWorkDetail('${w.id}')">
+              <div class="date-badge"><div class="date-badge-m">${md.m}</div><div class="date-badge-d">${md.d}</div></div>
+              <div class="item-body">
+                <div class="item-name">${m?m.name:'—'}</div>
+                <div class="item-sub">${w.reason}</div>
+              </div>
+              <div class="item-right">
+                <div class="item-val" style="color:var(--gold)">${w.hours}<span class="item-val-unit">h</span></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== WORK =====
+function renderWork() {
+  const members = D.members;
+  let list = D.work.filter(w => w.date.startsWith(String(workYear)));
+  if (workFilter !== 'all') list = list.filter(w=>w.mid===workFilter);
+  list = list.sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('page-work').innerHTML = `
+    <div style="padding:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div class="year-nav">
+          <button class="year-btn" onclick="workYear--;renderWork()">‹</button>
+          <div class="year-label">${workYear}年</div>
+          <button class="year-btn" onclick="workYear++;renderWork()">›</button>
+        </div>
+        <div style="font-size:13px;color:var(--text3)">${list.length}件 · ${list.reduce((s,w)=>s+Number(w.hours),0)}h</div>
+      </div>
+      <div class="chip-row">
+        <button class="chip-btn ${workFilter==='all'?'active':''}" onclick="workFilter='all';renderWork()">全員</button>
+        ${members.map(m=>`<button class="chip-btn ${workFilter===m.id?'active':''}" onclick="workFilter='${m.id}';renderWork()">${m.name}</button>`).join('')}
+      </div>
+      <div class="card">
+        ${list.length===0 ? `<div class="empty"><div class="empty-icon">📅</div><div class="empty-text">記録がありません</div><div class="empty-sub">右上の＋から登録してください</div></div>` :
+        list.map(w => {
+          const m = gm(w.mid);
+          const md = fmtMD(w.date);
+          return `<div class="list-item" onclick="openWorkDetail('${w.id}')">
+            <div class="date-badge"><div class="date-badge-m">${md.m}</div><div class="date-badge-d">${md.d}</div></div>
+            <div class="item-body">
+              <div class="item-name">${m?m.name:'—'}</div>
+              <div class="item-sub">${w.reason}${w.note?'・'+w.note:''}</div>
+            </div>
+            <div class="item-right">
+              <div class="item-val" style="color:var(--gold)">${w.hours}<span class="item-val-unit">h</span></div>
+              <div style="font-size:11px;color:var(--text3)">${m?m.dept:''}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== FURI =====
+function renderFuri() {
+  let list = D.furi.filter(f=>f.date.startsWith(String(furiYear)));
+  if (furiMid) list = list.filter(f=>f.mid===furiMid);
+  list = list.sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('page-furi').innerHTML = `
+    <div style="padding:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div class="year-nav">
+          <button class="year-btn" onclick="furiYear--;renderFuri()">‹</button>
+          <div class="year-label">${furiYear}年</div>
+          <button class="year-btn" onclick="furiYear++;renderFuri()">›</button>
+        </div>
+        <div style="font-size:13px;color:var(--text3)">${list.length}件 · ${list.reduce((s,f)=>s+Number(f.hours),0)}h</div>
+      </div>
+      <div class="chip-row">
+        <button class="chip-btn ${!furiMid?'active':''}" onclick="furiMid='';renderFuri()">全員</button>
+        ${D.members.map(m=>`<button class="chip-btn ${furiMid===m.id?'active':''}" onclick="furiMid='${m.id}';renderFuri()">${m.name}</button>`).join('')}
+      </div>
+      <div class="card">
+        ${list.length===0 ? `<div class="empty"><div class="empty-icon">🌿</div><div class="empty-text">振替休暇の記録がありません</div><div class="empty-sub">右上の＋から登録してください</div></div>` :
+        list.map(f => {
+          const m = gm(f.mid);
+          const ref = f.refId ? D.work.find(w=>w.id===f.refId) : null;
+          const md = fmtMD(f.date);
+          return `<div class="list-item" onclick="openFuriDetail('${f.id}')">
+            <div class="date-badge" style="background:var(--green)"><div class="date-badge-m">${md.m}</div><div class="date-badge-d">${md.d}</div></div>
+            <div class="item-body">
+              <div class="item-name">${m?m.name:'—'}</div>
+              <div class="item-sub">${ref?ref.date+'の出勤に対応':'振替休暇取得'}${f.note?'・'+f.note:''}</div>
+            </div>
+            <div class="item-right">
+              <div class="item-val" style="color:var(--green)">${f.hours}<span class="item-val-unit">h</span></div>
+              <div style="font-size:11px;color:var(--text3)">${m?m.dept:''}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ===== PERSON =====
+function renderPerson() {
+  if (selectedPersonId) { renderPersonDetail(selectedPersonId); return; }
+  const mStats = D.members.map(m=>({...m,...stats(m.id)})).sort((a,b)=>b.wh-a.wh);
+  document.getElementById('page-person').innerHTML = `
+    <div style="padding:16px">
+      <div class="card">
+        ${mStats.length===0 ? `<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">社員を登録してください</div></div>` :
+        mStats.map(m=>`
+          <div class="list-item" onclick="openPersonDetail('${m.id}')">
+            <div class="item-icon" style="background:var(--accent-bg);color:var(--accent);font-weight:700;font-size:16px">${m.name.charAt(0)}</div>
+            <div class="item-body">
+              <div class="item-name">${m.name}</div>
+              <div class="item-sub">${m.dept}</div>
+              <div style="display:flex;gap:12px;margin-top:5px">
+                <span style="font-size:12px;color:var(--gold)">出勤 ${m.days}日/${m.wh}h</span>
+                <span style="font-size:12px;color:var(--green)">振休 ${m.fdays}日/${m.fh}h</span>
+              </div>
+            </div>
+            <div class="item-right">
+              <div class="item-val" style="color:${m.bal>0?'var(--accent)':'var(--text3)'}">${m.bal}<span class="item-val-unit">h</span></div>
+              <div style="font-size:11px;color:var(--text3)">残高</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function openPersonDetail(mid) {
+  selectedPersonId = mid;
+  renderPerson();
+}
+
+function renderPersonDetail(mid) {
+  const m = gm(mid);
+  if (!m) return;
+  const s = stats(mid);
+  const pct = s.wh>0 ? Math.min(100,Math.round(s.fh/s.wh*100)) : 0;
+  const wList = D.work.filter(w=>w.mid===mid).sort((a,b)=>b.date.localeCompare(a.date));
+  const fList = D.furi.filter(f=>f.mid===mid).sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('header-title').textContent = m.name;
+  document.getElementById('header-sub').textContent = m.dept;
+  document.getElementById('header-btn').style.display='none';
+
+  document.getElementById('page-person').innerHTML = `
+    <div style="padding:16px">
+      <button onclick="selectedPersonId=null;document.getElementById('header-sub').textContent='';render('person')" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:0;margin-bottom:14px;display:flex;align-items:center;gap:4px">‹ 一覧に戻る</button>
+
+      <div class="three-stat" style="margin-bottom:14px">
+        <div class="three-box">
+          <div class="three-box-label">休日出勤</div>
+          <div class="three-box-val" style="color:var(--gold)">${s.days}<span class="three-unit">日</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${s.wh}時間</div>
+        </div>
+        <div class="three-box">
+          <div class="three-box-label">振休取得</div>
+          <div class="three-box-val" style="color:var(--green)">${s.fdays}<span class="three-unit">日</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">${s.fh}時間</div>
+        </div>
+        <div class="three-box">
+          <div class="three-box-label">振休残高</div>
+          <div class="three-box-val" style="color:${s.bal>0?'var(--accent)':'var(--text3)'}">${s.bal}<span class="three-unit">h</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">&nbsp;</div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border-radius:var(--radius-sm);padding:14px;margin-bottom:14px;box-shadow:var(--shadow)">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:6px">
+          <span>振休取得率</span><span>${pct}%</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:var(--green);border-radius:4px;transition:width 0.5s"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <button class="btn btn-primary" style="flex:1;padding:12px" onclick="openWorkSheet('${mid}')">＋ 休日出勤</button>
+        <button class="btn btn-green" style="flex:1;padding:12px" onclick="openFuriSheet('${mid}')">＋ 振替休暇</button>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><div class="section-title">休日出勤履歴</div></div>
+        <div class="card">
+          ${wList.length===0 ? `<div class="empty" style="padding:24px"><div class="empty-text">記録なし</div></div>` :
+          wList.map(w=>{
+            const md=fmtMD(w.date);
+            return `<div class="list-item" onclick="openWorkDetail('${w.id}')">
+              <div class="date-badge"><div class="date-badge-m">${md.m}</div><div class="date-badge-d">${md.d}</div></div>
+              <div class="item-body"><div class="item-name">${w.reason}</div><div class="item-sub">${w.note||''}</div></div>
+              <div class="item-right"><div class="item-val" style="color:var(--gold)">${w.hours}<span class="item-val-unit">h</span></div></div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><div class="section-title">振替休暇履歴</div></div>
+        <div class="card">
+          ${fList.length===0 ? `<div class="empty" style="padding:24px"><div class="empty-text">記録なし</div></div>` :
+          fList.map(f=>{
+            const md=fmtMD(f.date);
+            const ref = f.refId ? D.work.find(w=>w.id===f.refId) : null;
+            return `<div class="list-item" onclick="openFuriDetail('${f.id}')">
+              <div class="date-badge" style="background:var(--green)"><div class="date-badge-m">${md.m}</div><div class="date-badge-d">${md.d}</div></div>
+              <div class="item-body"><div class="item-name">${ref?ref.reason+'の振休':'振替休暇'}</div><div class="item-sub">${f.note||''}</div></div>
+              <div class="item-right"><div class="item-val" style="color:var(--green)">${f.hours}<span class="item-val-unit">h</span></div></div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== MEMBERS =====
+function renderMembers() {
+  document.getElementById('page-members').innerHTML = `
+    <div style="padding:16px">
+      ${D.members.length===0 ? `<div class="card"><div class="empty"><div class="empty-icon">👥</div><div class="empty-text">社員が登録されていません</div><div class="empty-sub">右上の＋から追加してください</div></div></div>` :
+      `<div class="card">
+        ${D.members.map(m=>{
+          const s=stats(m.id);
+          return `<div class="list-item">
+            <div class="item-icon" style="background:var(--accent-bg);color:var(--accent);font-weight:700;font-size:16px">${m.name.charAt(0)}</div>
+            <div class="item-body">
+              <div class="item-name">${m.name}</div>
+              <div class="item-sub">${m.dept}</div>
+              <div style="font-size:12px;color:var(--text3);margin-top:3px">出勤 ${s.wh}h · 振休残 ${s.bal}h</div>
+            </div>
+            <button onclick="deleteMember('${m.id}')" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:8px">✕</button>
+          </div>`;
+        }).join('')}
+      </div>`}
+    </div>
+  `;
+}
+
+// ===== OPEN WORK SHEET =====
+function openWorkSheet(presetMid) {
+  const sel = document.getElementById('w-emp');
+  sel.innerHTML = D.members.map(m=>`<option value="${m.id}">${m.name}（${m.dept}）</option>`).join('');
+  if (!sel.innerHTML) { alert('先に社員を登録してください'); showTab('members'); return; }
+  if (presetMid) sel.value = presetMid;
+  document.getElementById('w-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('w-hours').value = '8';
+  document.getElementById('w-reason').value = '';
+  document.getElementById('w-note').value = '';
+  openSheet('sheet-work');
+}
+
+function saveWork() {
+  const mid = document.getElementById('w-emp').value;
+  const date = document.getElementById('w-date').value;
+  const hours = parseFloat(document.getElementById('w-hours').value);
+  const reason = document.getElementById('w-reason').value.trim();
+  const note = document.getElementById('w-note').value.trim();
+  if (!mid||!date||!hours||!reason) { alert('必須項目を入力してください'); return; }
+  D.work.push({ id:uid(), mid, date, hours, reason, note });
+  save(); closeSheet('sheet-work');
+  if (selectedPersonId===mid) renderPersonDetail(mid);
+  else render(currentTab);
+}
+
+// ===== OPEN FURI SHEET =====
+function openFuriSheet(presetMid) {
+  const sel = document.getElementById('f-emp');
+  sel.innerHTML = D.members.map(m=>`<option value="${m.id}">${m.name}（${m.dept}）</option>`).join('');
+  if (!sel.innerHTML) { alert('先に社員を登録してください'); showTab('members'); return; }
+  if (presetMid) sel.value = presetMid;
+  document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-hours').value = '8';
+  document.getElementById('f-note').value = '';
+  updateFuriRef();
+  openSheet('sheet-furi');
+}
+
+function updateFuriRef() {
+  const mid = document.getElementById('f-emp').value;
+  const ws = D.work.filter(w=>w.mid===mid);
+  document.getElementById('f-ref').innerHTML = `<option value="">（指定しない）</option>` +
+    ws.map(w=>`<option value="${w.id}">${w.date}　${w.reason}（${w.hours}h）</option>`).join('');
+}
+
+function saveFuri() {
+  const mid = document.getElementById('f-emp').value;
+  const date = document.getElementById('f-date').value;
+  const hours = parseFloat(document.getElementById('f-hours').value);
+  const refId = document.getElementById('f-ref').value;
+  const note = document.getElementById('f-note').value.trim();
+  if (!mid||!date||!hours) { alert('必須項目を入力してください'); return; }
+  D.furi.push({ id:uid(), mid, date, hours, refId, note });
+  save(); closeSheet('sheet-furi');
+  if (selectedPersonId===mid) renderPersonDetail(mid);
+  else render(currentTab);
+}
+
+// ===== MEMBER =====
+function openMemberSheet() {
+  document.getElementById('m-name').value='';
+  document.getElementById('m-dept').value='';
+  openSheet('sheet-member');
+}
+function saveMember() {
+  const name = document.getElementById('m-name').value.trim();
+  const dept = document.getElementById('m-dept').value.trim();
+  if (!name||!dept) { alert('氏名と部署を入力してください'); return; }
+  D.members.push({ id:uid(), name, dept });
+  save(); closeSheet('sheet-member'); render(currentTab);
+}
+function deleteMember(id) {
+  const m=gm(id);
+  if (!m) return;
+  const hasData = D.work.some(w=>w.mid===id)||D.furi.some(f=>f.mid===id);
+  if (hasData && !confirm(`${m.name} のデータも全て削除されます。よろしいですか？`)) return;
+  D.members=D.members.filter(x=>x.id!==id);
+  D.work=D.work.filter(w=>w.mid!==id);
+  D.furi=D.furi.filter(f=>f.mid!==id);
+  save(); renderMembers();
+}
+
+// ===== DETAIL SHEETS =====
+function openWorkDetail(id) {
+  const w = D.work.find(x=>x.id===id);
+  if (!w) return;
+  const m = gm(w.mid);
+  const linked = D.furi.filter(f=>f.refId===id);
+  document.getElementById('detail-title').textContent='休日出勤 詳細';
+  document.getElementById('detail-body').innerHTML=`
+    <div class="detail-row"><div class="detail-key">社員</div><div class="detail-val">${m?m.name:'—'}</div></div>
+    <div class="detail-row"><div class="detail-key">部署</div><div class="detail-val">${m?m.dept:'—'}</div></div>
+    <div class="detail-row"><div class="detail-key">出勤日</div><div class="detail-val">${fmt(w.date)}</div></div>
+    <div class="detail-row"><div class="detail-key">時間数</div><div class="detail-val" style="color:var(--gold);font-size:20px;font-weight:700">${w.hours}h</div></div>
+    <div class="detail-row"><div class="detail-key">理由</div><div class="detail-val">${w.reason}</div></div>
+    ${w.note?`<div class="detail-row"><div class="detail-key">メモ</div><div class="detail-val">${w.note}</div></div>`:''}
+    ${linked.length>0?`<div class="detail-row"><div class="detail-key">振替休暇</div><div class="detail-val" style="color:var(--green)">${linked.map(f=>fmt(f.date)+'（'+f.hours+'h）').join(', ')}</div></div>`:''}
+  `;
+  document.getElementById('detail-footer').innerHTML=`
+    <button class="btn btn-green" onclick="closeSheet('sheet-detail');openFuriSheet('${w.mid}');setTimeout(()=>{document.getElementById('f-ref').value='${w.id}'},100)">振休を登録</button>
+    <button class="btn btn-red" onclick="if(confirm('削除しますか？')){D.work=D.work.filter(x=>x.id!=='${w.id}');save();closeSheet('sheet-detail');render(currentTab)}">削除</button>
+  `;
+  openSheet('sheet-detail');
+}
+
+function openFuriDetail(id) {
+  const f = D.furi.find(x=>x.id===id);
+  if (!f) return;
+  const m = gm(f.mid);
+  const ref = f.refId ? D.work.find(w=>w.id===f.refId) : null;
+  document.getElementById('detail-title').textContent='振替休暇 詳細';
+  document.getElementById('detail-body').innerHTML=`
+    <div class="detail-row"><div class="detail-key">社員</div><div class="detail-val">${m?m.name:'—'}</div></div>
+    <div class="detail-row"><div class="detail-key">部署</div><div class="detail-val">${m?m.dept:'—'}</div></div>
+    <div class="detail-row"><div class="detail-key">取得日</div><div class="detail-val">${fmt(f.date)}</div></div>
+    <div class="detail-row"><div class="detail-key">時間数</div><div class="detail-val" style="color:var(--green);font-size:20px;font-weight:700">${f.hours}h</div></div>
+    ${ref?`<div class="detail-row"><div class="detail-key">対応する休日出勤</div><div class="detail-val">${fmt(ref.date)}（${ref.reason}）</div></div>`:''}
+    ${f.note?`<div class="detail-row"><div class="detail-key">メモ</div><div class="detail-val">${f.note}</div></div>`:''}
+  `;
+  document.getElementById('detail-footer').innerHTML=`
+    <button class="btn btn-secondary" onclick="closeSheet('sheet-detail')">閉じる</button>
+    <button class="btn btn-red" onclick="if(confirm('削除しますか？')){D.furi=D.furi.filter(x=>x.id!=='${f.id}');save();closeSheet('sheet-detail');render(currentTab)}">削除</button>
+  `;
+  openSheet('sheet-detail');
+}
+
+// ===== INIT =====
+load();
+render('home');
+</script>
+
+<!-- INSTALL BANNER (Android) -->
+<div id="install-banner">
+  <img class="install-icon" src="icon-192.png" alt="">
+  <div class="install-text">
+    <div class="install-text-main">アプリとしてインストール</div>
+    <div class="install-text-sub">ホーム画面に追加してすぐ起動</div>
+  </div>
+  <button class="install-btn-yes" id="install-btn-yes">追加</button>
+  <button class="install-btn-no" id="install-btn-no">✕</button>
+</div>
+
+<!-- iOS GUIDE -->
+<div id="ios-guide">
+  <div class="ios-sheet">
+    <div class="ios-title">📱 ホーム画面に追加する</div>
+    <div class="ios-sub">Safariでのインストール方法</div>
+    <div class="ios-step">
+      <div class="ios-step-num">1</div>
+      <div class="ios-step-text">画面下の <strong>共有ボタン（□↑）</strong> をタップ</div>
+    </div>
+    <div class="ios-step">
+      <div class="ios-step-num">2</div>
+      <div class="ios-step-text">メニューを下にスクロールして<strong>「ホーム画面に追加」</strong>を選択</div>
+    </div>
+    <div class="ios-step">
+      <div class="ios-step-num">3</div>
+      <div class="ios-step-text"><strong>「追加」</strong>ボタンをタップして完了！</div>
+    </div>
+    <button class="ios-close" onclick="document.getElementById('ios-guide').classList.remove('show')">閉じる</button>
+  </div>
+</div>
+
+
+<script>
+// ===== PWA / SERVICE WORKER =====
+(function() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isInStandalone = window.navigator.standalone === true ||
+    window.matchMedia('(display-mode: standalone)').matches;
+
+  if (isInStandalone) return; // Already installed
+
+  let deferredPrompt = null;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Android: listen for beforeinstallprompt
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => {
+      document.getElementById('install-banner').classList.add('show');
+    }, 2000);
+  });
+
+  document.getElementById('install-btn-yes').addEventListener('click', async () => {
+    document.getElementById('install-banner').classList.remove('show');
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt = null;
+    }
+  });
+
+  document.getElementById('install-btn-no').addEventListener('click', () => {
+    document.getElementById('install-banner').classList.remove('show');
+  });
+
+  // iOS: show guide after delay
+  if (isIOS) {
+    setTimeout(() => {
+      document.getElementById('ios-guide').classList.add('show');
+    }, 2500);
+  }
+})();
+</script>
+
+</body>
+</html>
